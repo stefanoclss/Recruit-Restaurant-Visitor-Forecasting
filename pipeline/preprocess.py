@@ -1,7 +1,7 @@
 """Stage 1 · Fold-Safe Data Hygiene & Preprocessing (`pipeline/preprocess.py`).
 
 Synthesized by sovLoop (Model: qwen3.5:9b)
-Active Operations: mean_impute
+Active Operations: median_impute, oof_target_encoding
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-ACTIVE_PREPROCESS_OPS: tuple[str, ...] = ('mean_impute',)
+ACTIVE_PREPROCESS_OPS: tuple[str, ...] = ('median_impute', 'oof_target_encoding')
 SCHEMA_CATEGORICAL_SAMPLE: list[str] = ['visit_date', 'air_store_id', 'air_genre_name', 'air_area_name', 'prefecture', 'store_edow_key', 'genre_edow_key']
 SCHEMA_NUMERIC_SAMPLE: list[str] = ['date_epoch_d', 'dow', 'effective_dow', 'month', 'day', 'year', 'is_weekend', 'holiday_flg', 'next_day_holiday', 'prev_day_holiday', 'is_wkday_hol', 'eve_of_wkday_hol']
 
