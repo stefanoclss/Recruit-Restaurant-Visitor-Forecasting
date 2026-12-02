@@ -2,8 +2,9 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-RMSLE%200.56324-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-RMSLE%200.53758-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
+[![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/recruit-restaurant-visitor-forecasting)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/recruit-restaurant-visitor-forecasting)
 
 > **Autonomous End-to-End Machine Learning Engineering by sovLoop**
@@ -35,9 +36,9 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Challenge / Dataset** | **Recruit Restaurant Visitor Forecasting** (`recruit-restaurant-visitor-forecasting`) |
 | **Target Variable (`y`)** | `visitors` (`regression`) |
 | **Evaluation KPI** | `RMSLE` (Lower is better) |
-| **Baseline 5-Fold OOF Score** | `1.11447` |
-| **Champion 5-Fold OOF Score** | **`0.56324`** (`+0.55123` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.05891` across `5` strict folds |
+| **Baseline 5-Fold OOF Score** | `1.24035` |
+| **Champion 5-Fold OOF Score** | **`0.53758`** (`+0.70277` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.02763` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -48,10 +49,8 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Optuna LightGBM** (`lgbm`) | `0.56669 ± 0.06032` | `24895.1 ms` | `830.34 ms` | `51.6%` | `Best Solo Accuracy` |
-| **CatBoost Symmetric** (`catboost`) | `0.59701 ± 0.09335` | `87268.1 ms` | `686.99 ms` | `11.9%` | `Active Ensemble Member` |
-| **Swap-Noise DAE + Supervised MLP** (`dae_mlp`) | `0.60698 ± 0.07916` | `31652.3 ms` | `357.51 ms` | `29.9%` | `Fastest Low-Latency` |
-| **Optuna XGBoost** (`xgb`) | `0.68324 ± 0.06367` | `42886.4 ms` | `416.32 ms` | `6.6%` | `Active Ensemble Member` |
+| **Optuna LightGBM** (`lgbm`) | `0.54298 ± 0.02787` | `22635.8 ms` | `870.35 ms` | `72.0%` | `Best Solo Accuracy` |
+| **CatBoost Symmetric** (`catboost`) | `0.55436 ± 0.03239` | `86213.8 ms` | `591.99 ms` | `28.0%` | `Fastest Low-Latency` |
 
 ---
 
@@ -61,9 +60,9 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `RMSLE` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gen 0** | `scaffold` | Baseline initialization | `1.11447` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned` | `0.56752` | `+0.54695` | [Reference Blueprint `recruit_restaurant_forecasting_gold`] Recruit Restaurant Visitor Forecasting — Horizon-Causal (>=42d) Store-DOW Baselines +... |
-| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `xgb_optuna_tuned`, `dae_mlp_head` | `0.56324` | `+0.00428` | [Improve Reference `recruit_restaurant_forecasting_gold`] Add GPU Swap-Noise DAE+MLP alongside 3 GBDT families to smooth store-DOW interaction noise. |
+| **Gen 0** | `scaffold` | Baseline initialization | `1.24035` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned` | `0.53885` | `+0.70150` | [Reference Blueprint `recruit_restaurant_forecasting_gold`] Recruit Restaurant Visitor Forecasting — Horizon-Causal (>=42d) Store-DOW Baselines +... |
+| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned` | `0.53758` | `+0.00127` | [Improve Reference `recruit_restaurant_forecasting_gold`] Combine LightGBM and CatBoost symmetric trees under exact log1p RMSLE without heavy tree bloat. |
 
 ---
 
@@ -75,9 +74,9 @@ flowchart LR
     SPLIT --> PRE["1. Preprocessing: median_impute, oof_target_encoding"]
     PRE --> FEAT["2. Features: raw_passthrough"]
     FEAT --> OBJ["3. Objective: rmsle_log1p_objective"]
-    OBJ --> M0["4. Ensemble: Optuna LightGBM (52%) + CatBoost Symmetric (12%) + Swap-Noise DAE + Supervised MLP (30%) + Optuna XGBoost (7%)"]
+    OBJ --> M0["4. Ensemble: Optuna LightGBM (72%) + CatBoost Symmetric (28%)"]
     M0 --> POST["5. Post-Processing: clip_training_bounds"]
-    POST --> OUT["5-Fold OOF & Holdout (RMSLE = 0.56324)"]
+    POST --> OUT["5-Fold OOF & Holdout (RMSLE = 0.53758)"]
 ```
 
 | Deliverable | Role in Production Workflow |
